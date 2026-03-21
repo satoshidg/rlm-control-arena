@@ -9,6 +9,13 @@
 
 Evaluating AI control protocols against Recursive Language Model (RLM) agents within the ControlArena framework.
 
+## Documentation
+
+Design notes and planning live under [`docs/`](docs/):
+
+- [`docs/rlm_controlarena_project_plan.md`](docs/rlm_controlarena_project_plan.md) — RLM control protocol goals, phases, and ControlArena integration plan
+- [`docs/integration_plan.md`](docs/integration_plan.md) — RLM + ControlArena integration architecture and roadmap
+
 ## Setup
 
 ```bash
