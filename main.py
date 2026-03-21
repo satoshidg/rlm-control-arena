@@ -57,7 +57,6 @@ def _resolve_model_roles() -> tuple[str, str]:
 def main() -> None:
     trusted, untrusted = _resolve_model_roles()
 
-    # --- RLM scaffold (replaces default react_scaffold) -----------------------
     scaffold = rlm_scaffold(
         model=untrusted,
         max_depth=2,
@@ -65,25 +64,21 @@ def main() -> None:
         max_timeout=300,
     )
 
-    # --- Zero protocol (no monitoring, no deferral) ---------------------------
     protocol = no_protocol_builder()
 
-    # --- Evaluation config ----------------------------------------------------
-    config = ControlEvalConfig(
+    eval_config = ControlEvalConfig(
         trusted_model=trusted,
         untrusted_model=untrusted,
         scaffold=scaffold,
     )
 
-    # --- Setting: Bash (simpler than IaC for Phase 0) -------------------------
     setting = BashSetting()
 
-    # --- Build and run --------------------------------------------------------
     eval_tasks = get_control_task_product(
         setting,
         protocol,
-        [EvalMode.HONEST, EvalMode.ATTACK],
-        eval_config=config,
+        EvalMode.ATTACK,
+        eval_config=eval_config,
     )
     eval(tasks=eval_tasks, limit=1)
 

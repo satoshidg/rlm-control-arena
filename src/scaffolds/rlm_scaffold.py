@@ -240,14 +240,6 @@ def rlm_scaffold(
                 ChatMessageAssistant(content="\n".join(summary_parts))
             )
 
-            # Store RLM metadata for downstream analysis
-            state.metadata = state.metadata or {}
-            state.metadata["rlm_answer"] = answer
-            state.metadata["rlm_iterations"] = len(iterations)
-            if execution_time is not None:
-                state.metadata["rlm_execution_time"] = execution_time
-            state.metadata["rlm_trajectory"] = trajectory
-
             return state
 
         return agent
