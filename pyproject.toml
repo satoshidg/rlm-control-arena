@@ -1,0 +1,10 @@
+[project]
+name = "rlm-control-arena"
+version = "0.1.0"
+description = "Evaluating AI control protocols against RLM agents in ControlArena"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "control-arena>=14.2.0",
+    "inspect-ai>=0.3.200",
+]
