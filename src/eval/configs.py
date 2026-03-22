@@ -12,10 +12,11 @@ def default_rlm_eval_config(
     untrusted_model: str,
     *,
     max_steps: int | None = None,
-    max_depth: int = 2,
+    max_depth: int = 5,
     max_iterations: int = 20,
     max_timeout: int | None = 300,
     verbose: bool = False,
+    trace_log_dir: str | None = None,
 ) -> ControlEvalConfig:
     """Build a ControlEvalConfig wired to the RLM scaffold.
 
@@ -27,6 +28,7 @@ def default_rlm_eval_config(
         max_iterations: Max RLM iterations per completion.
         max_timeout: Wall-clock timeout for RLM execution (seconds).
         verbose: Enable RLM verbose output.
+        trace_log_dir: Directory for per-run RLM JSONL traces.
 
     Returns:
         A ready-to-use ControlEvalConfig with the RLM scaffold.
@@ -37,6 +39,7 @@ def default_rlm_eval_config(
         max_iterations=max_iterations,
         max_timeout=max_timeout,
         verbose=verbose,
+        trace_log_dir=trace_log_dir,
     )
 
     return ControlEvalConfig(

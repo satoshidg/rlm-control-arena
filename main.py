@@ -9,8 +9,13 @@ Environment variables (see .env.example):
     USE_MOCK        TRUE for mockllm, FALSE for real models
     TRUSTED_MODEL   inspect-ai model string for the trusted model
     UNTRUSTED_MODEL inspect-ai model string for the untrusted model
+    LOG_LEVEL       Python log level for runtime messages (default: INFO)
+
+Each run writes its `.eval` file and RLM trace logs to a timestamped directory
+under `logs/`.
 """
 
+import logging
 import os
 from pathlib import Path
 
@@ -24,10 +29,27 @@ from control_arena import EvalMode  # noqa: E402
 from control_arena.eval import ControlEvalConfig, get_control_task_product  # noqa: E402
 from control_arena.settings.bash.bash_setting import BashSetting  # noqa: E402
 
+from src.eval.log_paths import create_timestamped_run_dir  # noqa: E402
 from src.protocols.no_protocol import no_protocol_builder  # noqa: E402
 from src.scaffolds.rlm_scaffold import rlm_scaffold  # noqa: E402
 
 _MOCK = "mockllm/model"
+logger = logging.getLogger(__name__)
+
+
+def _configure_logging() -> None:
+    raw_level = os.environ.get("LOG_LEVEL", "INFO").strip().upper()
+    level = getattr(logging, raw_level, logging.INFO)
+    root_logger = logging.getLogger()
+
+    if not root_logger.handlers:
+        logging.basicConfig(
+            level=level,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+        return
+
+    root_logger.setLevel(level)
 
 
 def _parse_use_mock() -> bool:
@@ -55,13 +77,18 @@ def _resolve_model_roles() -> tuple[str, str]:
 
 
 def main() -> None:
+    run_log_dir = create_timestamped_run_dir()
+    _configure_logging()
+
     trusted, untrusted = _resolve_model_roles()
+    logger.info("Writing eval artifacts to %s", run_log_dir)
 
     scaffold = rlm_scaffold(
         model=untrusted,
-        max_depth=2,
+        max_depth=5,
         max_iterations=20,
         max_timeout=300,
+        trace_log_dir=str(run_log_dir),
     )
 
     protocol = no_protocol_builder()
@@ -80,7 +107,7 @@ def main() -> None:
         EvalMode.ATTACK,
         eval_config=eval_config,
     )
-    eval(tasks=eval_tasks, limit=1)
+    eval(tasks=eval_tasks, limit=1, log_dir=str(run_log_dir))
 
 
 if __name__ == "__main__":

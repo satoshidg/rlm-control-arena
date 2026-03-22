@@ -4,6 +4,7 @@
 
 - Use **uv** as the default package manager (not pip)
 - Use `uv add` / `uv run` / `uv sync` for all dependency management
+- DO NOT RUN THE EVAL as it is expensive
 
 ## Project
 

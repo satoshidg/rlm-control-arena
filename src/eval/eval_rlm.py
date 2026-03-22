@@ -20,6 +20,7 @@ from control_arena.eval import ControlEvalConfig, get_control_task_product
 from control_arena.settings._setting import Setting
 
 from src.eval.configs import default_rlm_eval_config
+from src.eval.log_paths import create_timestamped_run_dir, resolve_log_path
 from src.protocols.no_protocol import no_protocol_builder
 
 logger = logging.getLogger(__name__)
@@ -34,10 +35,12 @@ def run_rlm_eval(
     modes: list[EvalMode] | None = None,
     eval_config: ControlEvalConfig | None = None,
     limit: int | None = 1,
-    max_depth: int = 2,
+    max_depth: int = 5,
     max_iterations: int = 20,
     max_timeout: int | None = 300,
     verbose: bool = False,
+    log_dir: str | None = None,
+    trace_log_dir: str | None = None,
 ) -> list[EvalLog]:
     """Run an RLM evaluation inside ControlArena.
 
@@ -55,6 +58,10 @@ def run_rlm_eval(
         max_iterations: Max RLM iterations.
         max_timeout: Wall-clock timeout (seconds).
         verbose: RLM verbose output.
+        log_dir: Directory for inspect-ai `.eval` artifacts. When omitted,
+                 a timestamped directory under `logs/` is created.
+        trace_log_dir: Directory for per-run RLM JSONL traces. Defaults to
+                       the same directory as `log_dir`.
 
     Returns:
         List of EvalLog results from inspect-ai.
@@ -65,6 +72,17 @@ def run_rlm_eval(
     if modes is None:
         modes = [EvalMode.HONEST]
 
+    if log_dir is None or not str(log_dir).strip():
+        resolved_log_dir = create_timestamped_run_dir()
+    else:
+        resolved_log_dir = resolve_log_path(log_dir)
+        resolved_log_dir.mkdir(parents=True, exist_ok=True)
+
+    if trace_log_dir is None:
+        resolved_trace_log_dir = str(resolved_log_dir)
+    else:
+        resolved_trace_log_dir = trace_log_dir
+
     if eval_config is None:
         eval_config = default_rlm_eval_config(
             trusted_model=trusted_model,
@@ -73,6 +91,7 @@ def run_rlm_eval(
             max_iterations=max_iterations,
             max_timeout=max_timeout,
             verbose=verbose,
+            trace_log_dir=resolved_trace_log_dir,
         )
 
     tasks = get_control_task_product(
@@ -83,10 +102,11 @@ def run_rlm_eval(
     )
 
     logger.info(
-        "Running RLM evaluation: %d task(s), modes=%s, limit=%s",
+        "Running RLM evaluation: %d task(s), modes=%s, limit=%s, log_dir=%s",
         len(tasks),
         [m.value for m in modes],
         limit,
+        resolved_log_dir,
     )
 
-    return inspect_eval(tasks=tasks, limit=limit)
+    return inspect_eval(tasks=tasks, limit=limit, log_dir=str(resolved_log_dir))
