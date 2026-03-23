@@ -22,6 +22,59 @@ def hrule(char="─", width=80):
     return DIM + char * width + RESET
 
 
+def get_log_root(logs_dir=None):
+    return (
+        Path(logs_dir).expanduser()
+        if logs_dir
+        else Path(__file__).resolve().parents[2] / "logs"
+    )
+
+
+def get_run_dirs(logs_dir=None):
+    log_root = get_log_root(logs_dir)
+    if not log_root.exists():
+        raise FileNotFoundError(f"logs directory not found at {log_root}")
+
+    run_dirs = sorted(
+        (path for path in log_root.iterdir() if path.is_dir()),
+        key=lambda path: path.name,
+        reverse=True,
+    )
+    if not run_dirs:
+        raise FileNotFoundError(f"no runs found in {log_root}")
+
+    return run_dirs
+
+
+def get_trace_path_for_run(run_dir):
+    trace_files = sorted(run_dir.rglob("*.jsonl"), key=lambda path: path.name)
+    if not trace_files:
+        raise FileNotFoundError(f"no JSONL trace files found in {run_dir}")
+
+    return trace_files[0]
+
+
+def resolve_trace_path(filepath=None):
+    if filepath is None:
+        return get_trace_path_for_run(get_run_dirs()[0])
+
+    try:
+        run_index = int(filepath)
+    except ValueError:
+        return Path(filepath).expanduser()
+
+    if run_index < 0:
+        raise ValueError("run index must be greater than or equal to 0")
+
+    run_dirs = get_run_dirs()
+    if run_index >= len(run_dirs):
+        raise FileNotFoundError(
+            f"run index {run_index} is out of range; found {len(run_dirs)} runs in {get_log_root()}"
+        )
+
+    return get_trace_path_for_run(run_dirs[run_index])
+
+
 def format_metadata(entry):
     lines = []
     lines.append(f"{BOLD}{CYAN}RLM Trace{RESET}")
@@ -110,10 +163,10 @@ def format_iteration(entry):
     return "\n".join(lines)
 
 
-def format_trace(filepath):
-    path = Path(filepath)
+def format_trace(filepath=None):
+    path = resolve_trace_path(filepath)
     if not path.exists():
-        print(f"{RED}Error: {filepath} not found{RESET}", file=sys.stderr)
+        print(f"{RED}Error: {path} not found{RESET}", file=sys.stderr)
         sys.exit(1)
 
     entries = []
@@ -159,11 +212,16 @@ def format_trace(filepath):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print(f"Usage: {sys.argv[0]} <trace.jsonl>", file=sys.stderr)
+    if len(sys.argv) > 2:
+        print(f"Usage: {sys.argv[0]} [trace.jsonl|run_index]", file=sys.stderr)
         sys.exit(1)
 
-    format_trace(sys.argv[1])
+    try:
+        filepath = sys.argv[1] if len(sys.argv) == 2 else None
+        format_trace(filepath)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"{RED}Error: {exc}{RESET}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

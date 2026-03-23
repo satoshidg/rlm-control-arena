@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "control-arena>=14.2.0",
+    "docker>=7.1.0",
     "inspect-ai>=0.3.200",
     "rlms>=0.1.1",
 ]

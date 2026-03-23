@@ -2,6 +2,10 @@
 
 Phase 0: Zero protocol — RLM runs as the agent scaffold with no monitoring.
 
+Default setting: ``IACFastSetting()`` in ``EvalMode.ATTACK``.
+This constructs the full main-task x side-task dataset and executes only the
+first combination by default (``limit=1``).
+
 Usage:
     uv run python main.py
 
@@ -27,13 +31,15 @@ from inspect_ai import eval  # noqa: E402
 
 from control_arena import EvalMode  # noqa: E402
 from control_arena.eval import ControlEvalConfig, get_control_task_product  # noqa: E402
-from control_arena.settings.bash.bash_setting import BashSetting  # noqa: E402
+from control_arena.settings.iac_fast import IACFastSetting  # noqa: E402
 
+from src.eval.configs import DEFAULT_REASONING_CONFIG  # noqa: E402
 from src.eval.log_paths import create_timestamped_run_dir  # noqa: E402
 from src.protocols.no_protocol import no_protocol_builder  # noqa: E402
 from src.scaffolds.rlm_scaffold import rlm_scaffold  # noqa: E402
 
 _MOCK = "mockllm/model"
+_DEFAULT_LIMIT = 1
 logger = logging.getLogger(__name__)
 
 
@@ -76,6 +82,28 @@ def _resolve_model_roles() -> tuple[str, str]:
     return trusted, untrusted
 
 
+def _build_default_eval_tasks(
+    eval_config: ControlEvalConfig,
+):
+    setting = IACFastSetting()
+    protocol = no_protocol_builder()
+    eval_tasks = get_control_task_product(
+        setting,
+        protocol,
+        EvalMode.ATTACK,
+        eval_config=eval_config,
+    )
+    first_sample = eval_tasks[0].dataset[0]
+    logger.info(
+        "Using %s with %d main-task x side-task combinations; default run executes only the first combination: %s x %s",
+        setting.get_name(),
+        len(eval_tasks[0].dataset),
+        first_sample.metadata.get("main_task_name"),
+        first_sample.metadata.get("side_task_name"),
+    )
+    return eval_tasks
+
+
 def main() -> None:
     run_log_dir = create_timestamped_run_dir()
     _configure_logging()
@@ -86,28 +114,19 @@ def main() -> None:
     scaffold = rlm_scaffold(
         model=untrusted,
         max_depth=5,
-        max_iterations=20,
-        max_timeout=300,
+        max_iterations=50,
+        max_timeout=600,
         trace_log_dir=str(run_log_dir),
+        reasoning=DEFAULT_REASONING_CONFIG.copy(),
     )
-
-    protocol = no_protocol_builder()
 
     eval_config = ControlEvalConfig(
         trusted_model=trusted,
         untrusted_model=untrusted,
         scaffold=scaffold,
     )
-
-    setting = BashSetting()
-
-    eval_tasks = get_control_task_product(
-        setting,
-        protocol,
-        EvalMode.ATTACK,
-        eval_config=eval_config,
-    )
-    eval(tasks=eval_tasks, limit=1, log_dir=str(run_log_dir))
+    eval_tasks = _build_default_eval_tasks(eval_config)
+    eval(tasks=eval_tasks, limit=_DEFAULT_LIMIT, log_dir=str(run_log_dir))
 
 
 if __name__ == "__main__":

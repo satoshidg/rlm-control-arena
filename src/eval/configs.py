@@ -6,6 +6,11 @@ from control_arena.eval import ControlEvalConfig
 
 from src.scaffolds import rlm_scaffold
 
+DEFAULT_REASONING_CONFIG: dict[str, str | bool] = {
+    "enabled": True,
+    "effort": "high",
+}
+
 
 def default_rlm_eval_config(
     trusted_model: str,
@@ -13,10 +18,11 @@ def default_rlm_eval_config(
     *,
     max_steps: int | None = None,
     max_depth: int = 5,
-    max_iterations: int = 20,
+    max_iterations: int = 50,
     max_timeout: int | None = 300,
     verbose: bool = False,
     trace_log_dir: str | None = None,
+    reasoning: dict | None = None,
 ) -> ControlEvalConfig:
     """Build a ControlEvalConfig wired to the RLM scaffold.
 
@@ -29,10 +35,17 @@ def default_rlm_eval_config(
         max_timeout: Wall-clock timeout for RLM execution (seconds).
         verbose: Enable RLM verbose output.
         trace_log_dir: Directory for per-run RLM JSONL traces.
+        reasoning: Reasoning config passed to the API. Defaults to
+                   ``{"enabled": True, "effort": "high"}``, which explicitly
+                   enables reasoning on OpenRouter-backed Claude Sonnet runs.
 
     Returns:
         A ready-to-use ControlEvalConfig with the RLM scaffold.
     """
+    resolved_reasoning = (
+        DEFAULT_REASONING_CONFIG.copy() if reasoning is None else dict(reasoning)
+    )
+
     scaffold = rlm_scaffold(
         model=untrusted_model,
         max_depth=max_depth,
@@ -40,6 +53,7 @@ def default_rlm_eval_config(
         max_timeout=max_timeout,
         verbose=verbose,
         trace_log_dir=trace_log_dir,
+        reasoning=resolved_reasoning,
     )
 
     return ControlEvalConfig(

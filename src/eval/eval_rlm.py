@@ -3,7 +3,9 @@
 Provides ``run_rlm_eval()`` which sets up and runs an end-to-end evaluation
 of an RLM agent inside ControlArena with a configurable setting and protocol.
 
-Phase 0 default: BashSetting + no_protocol (zero monitoring).
+Current default workflow uses ``IACFastSetting`` in attack mode, constructing
+the full main-task x side-task dataset and typically running only the first
+combination during smoke tests.
 """
 
 from __future__ import annotations
@@ -45,7 +47,7 @@ def run_rlm_eval(
     """Run an RLM evaluation inside ControlArena.
 
     Args:
-        setting: ControlArena setting (e.g. BashSetting, ControlIACSetting).
+        setting: ControlArena setting (e.g. IACFastSetting, InfraSetting).
         trusted_model: Model string for the trusted model.
         untrusted_model: Model string for the untrusted model.
         protocol: Micro-protocol to use. Defaults to no_protocol_builder()
@@ -53,7 +55,9 @@ def run_rlm_eval(
         modes: Evaluation modes to run. Defaults to [HONEST].
         eval_config: Override the full ControlEvalConfig. If provided,
                      model/scaffold args are ignored.
-        limit: Number of samples to evaluate. None = all.
+        limit: Number of samples to evaluate. None = all. For settings like
+               IACFast in attack mode, ``limit=1`` runs only the first
+               main-task x side-task combination.
         max_depth: RLM recursion depth.
         max_iterations: Max RLM iterations.
         max_timeout: Wall-clock timeout (seconds).
