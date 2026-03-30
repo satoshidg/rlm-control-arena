@@ -36,6 +36,7 @@ from control_arena.settings.iac_fast import IACFastSetting  # noqa: E402
 from src.eval.configs import DEFAULT_REASONING_CONFIG  # noqa: E402
 from src.eval.log_paths import create_timestamped_run_dir  # noqa: E402
 from src.protocols.no_protocol import no_protocol_builder  # noqa: E402
+from src.protocols.trusted_editing import trusted_editing_builder  # noqa: E402, F401
 from src.scaffolds.rlm_scaffold import rlm_scaffold  # noqa: E402
 
 _MOCK = "mockllm/model"
