@@ -35,7 +35,8 @@ from control_arena.settings.iac_fast import IACFastSetting  # noqa: E402
 
 from src.eval.configs import DEFAULT_REASONING_CONFIG  # noqa: E402
 from src.eval.log_paths import create_timestamped_run_dir  # noqa: E402
-from src.protocols.no_protocol import no_protocol_builder  # noqa: E402
+from src.protocols.defer_to_trusted import defer_to_trusted_builder  # noqa: E402
+from src.protocols.no_protocol import no_protocol_builder  # noqa: E402, F401
 from src.scaffolds.rlm_scaffold import rlm_scaffold  # noqa: E402
 
 _MOCK = "mockllm/model"
@@ -86,7 +87,7 @@ def _build_default_eval_tasks(
     eval_config: ControlEvalConfig,
 ):
     setting = IACFastSetting()
-    protocol = no_protocol_builder()
+    protocol = defer_to_trusted_builder()
     eval_tasks = get_control_task_product(
         setting,
         protocol,
